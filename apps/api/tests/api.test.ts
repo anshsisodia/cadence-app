@@ -196,7 +196,10 @@ describe('Cadence API integration tests', () => {
       .set('Authorization', `Bearer ${accessToken}`)
       .send({ interval: 'MONTHLY' });
 
-    if (!plans.body.paymentConfigured) {
+    if (plans.body.freeAccessMode) {
+      expect(checkout.status).toBe(400);
+      expect(checkout.body.error.code).toBe('FREE_ACCESS_MODE');
+    } else if (!plans.body.paymentConfigured) {
       expect(checkout.status).toBe(503);
       expect(checkout.body.error.code).toBe('INTEGRATION_NOT_CONFIGURED');
     }

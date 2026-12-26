@@ -11,7 +11,7 @@ import {
   verifyRazorpayWebhook,
   verifyStripeWebhook,
 } from '../providers/payment.provider.js';
-import { getIntegrationStatus } from '../config/env.js';
+import { env, getIntegrationStatus } from '../config/env.js';
 import { asyncHandler, getOrCreateSubscription } from './helpers.js';
 
 export const billingRouter = Router();
@@ -23,17 +23,28 @@ const CheckoutSchema = z.object({
 billingRouter.get('/billing/plans', (_req, res) => {
   const status = getIntegrationStatus();
   res.json({
+    freeAccessMode: env.FREE_ACCESS_MODE,
     plans: [
       {
         tier: PlanTier.FREE,
         ...PLAN_PRICING.FREE,
-        features: [
-          `${PLAN_PRICING.FREE.dailyAiMessages} AI tutor messages per day`,
-          `${PLAN_PRICING.FREE.dailyVoiceMinutes} voice minutes per day`,
-          'Full Grammar Academy core lessons',
-          'Deterministic speaking & mistake analysis',
-          'Vocabulary builder with SM-2 flashcards',
-        ],
+        dailyAiMessages: env.FREE_ACCESS_MODE ? PLAN_PRICING.PREMIUM.dailyAiMessages : PLAN_PRICING.FREE.dailyAiMessages,
+        dailyVoiceMinutes: env.FREE_ACCESS_MODE ? PLAN_PRICING.PREMIUM.dailyVoiceMinutes : PLAN_PRICING.FREE.dailyVoiceMinutes,
+        features: env.FREE_ACCESS_MODE
+          ? [
+              '100% Free — All features unlocked',
+              'All Grammar Academy lessons & quizzes',
+              'All 13 Real-Life Roleplays & IELTS Prep',
+              'Speech Assessment, Mistakes & 4-Week Roadmap',
+              'No card or payment required',
+            ]
+          : [
+              `${PLAN_PRICING.FREE.dailyAiMessages} AI tutor messages per day`,
+              `${PLAN_PRICING.FREE.dailyVoiceMinutes} voice minutes per day`,
+              'Full Grammar Academy core lessons',
+              'Deterministic speaking & mistake analysis',
+              'Vocabulary builder with SM-2 flashcards',
+            ],
       },
       {
         tier: PlanTier.PREMIUM,
@@ -64,9 +75,10 @@ billingRouter.get(
       take: 15,
     });
     res.json({
+      freeAccessMode: env.FREE_ACCESS_MODE,
       subscription: {
         ...subscription,
-        limits: PLAN_PRICING[subscription.planTier],
+        limits: env.FREE_ACCESS_MODE ? PLAN_PRICING.PREMIUM : PLAN_PRICING[subscription.planTier],
       },
       payments,
       paymentConfigured: isPaymentConfigured(),
@@ -78,6 +90,14 @@ billingRouter.post(
   '/billing/checkout',
   requireAuth,
   asyncHandler(async (req, res) => {
+    if (env.FREE_ACCESS_MODE) {
+      throw new AppError(
+        400,
+        'FREE_ACCESS_MODE',
+        'All Cadence features are currently 100% free — no payment or subscription is required.',
+      );
+    }
+
     const body = CheckoutSchema.parse(req.body);
     const userId = req.user!.id;
 

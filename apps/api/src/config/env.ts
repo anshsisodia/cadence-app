@@ -17,9 +17,15 @@ const EnvSchema = z.object({
   JWT_REFRESH_TTL: z.string().default('30d'),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
 
+  FREE_ACCESS_MODE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
 
   OPENAI_API_KEY: z.string().optional().default(''),
+  OPENAI_BASE_URL: z.string().default('https://api.openai.com/v1'),
   OPENAI_CHAT_MODEL: z.string().default('gpt-4o-mini'),
   OPENAI_STT_MODEL: z.string().default('whisper-1'),
   OPENAI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
@@ -64,7 +70,8 @@ if (!parsed.success) {
 export const env = parsed.data;
 
 export interface IntegrationStatus {
-  openaiChat: { configured: boolean; model: string; envVar: string };
+  freeAccessMode: boolean;
+  openaiChat: { configured: boolean; model: string; baseUrl: string; envVar: string };
   openaiStt: { configured: boolean; model: string; envVar: string };
   openaiTts: { configured: boolean; model: string; envVar: string };
   azurePronunciation: { configured: boolean; envVar: string; note: string };
@@ -94,7 +101,13 @@ export function getIntegrationStatus(): IntegrationStatus {
     (env.PAYMENT_PROVIDER === 'razorpay' && hasRazorpay);
 
   return {
-    openaiChat: { configured: hasOpenAI, model: env.OPENAI_CHAT_MODEL, envVar: 'OPENAI_API_KEY' },
+    freeAccessMode: env.FREE_ACCESS_MODE,
+    openaiChat: {
+      configured: hasOpenAI,
+      model: env.OPENAI_CHAT_MODEL,
+      baseUrl: env.OPENAI_BASE_URL,
+      envVar: 'OPENAI_API_KEY (works with Gemini/Groq/OpenRouter free tiers via OPENAI_BASE_URL)',
+    },
     openaiStt: { configured: hasOpenAI, model: env.OPENAI_STT_MODEL, envVar: 'OPENAI_API_KEY' },
     openaiTts: { configured: hasOpenAI, model: env.OPENAI_TTS_MODEL, envVar: 'OPENAI_API_KEY' },
     azurePronunciation: {

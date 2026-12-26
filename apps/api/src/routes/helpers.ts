@@ -8,7 +8,7 @@ import {
   type UserProfile,
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
-import { getIntegrationStatus } from '../config/env.js';
+import { env, getIntegrationStatus } from '../config/env.js';
 import { PLAN_PRICING } from '../providers/payment.provider.js';
 import { getTodayDateString } from '../services/gamification.service.js';
 
@@ -99,6 +99,7 @@ export async function getOrCreateSubscription(userId: string, timeZone?: string)
 }
 
 export function isEffectivePremium(sub: Subscription | null | undefined): boolean {
+  if (env.FREE_ACCESS_MODE) return true;
   if (!sub) return false;
   if (sub.planTier !== PlanTier.PREMIUM) return false;
   if (sub.status !== 'ACTIVE' && sub.status !== 'TRIALING') return false;

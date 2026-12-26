@@ -49,9 +49,10 @@ class OpenAIProvider implements AIProvider {
 
     const started = Date.now();
     const model = env.OPENAI_CHAT_MODEL;
+    const baseUrl = env.OPENAI_BASE_URL.replace(/\/+$/, '');
 
     try {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      const response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
