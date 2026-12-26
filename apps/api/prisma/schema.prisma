@@ -1,0 +1,766 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ========================= ENUMS =========================
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+}
+
+enum EnglishLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum EnglishAccent {
+  US
+  UK
+  INDIAN
+  AUSTRALIAN
+  CANADIAN
+  NEUTRAL
+}
+
+enum LessonCategory {
+  GRAMMAR
+  VOCABULARY
+  PRONUNCIATION
+  FLUENCY
+  INTERVIEW
+  IELTS
+  CONVERSATION
+}
+
+enum GrammarCategory {
+  TENSES
+  ARTICLES
+  PREPOSITIONS
+  MODALS
+  ACTIVE_PASSIVE
+  DIRECT_INDIRECT
+  SUBJECT_VERB_AGREEMENT
+  SENTENCE_CONSTRUCTION
+  CONDITIONALS
+  COMMON_MISTAKES
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ConversationMode {
+  TEXT
+  VOICE_CALL
+  ROLEPLAY
+  IELTS
+  ONBOARDING
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SpeakingSessionType {
+  TUTOR_CALL
+  ROLEPLAY
+  IELTS_PART1
+  IELTS_PART2
+  IELTS_PART3
+  IELTS_MOCK
+  PRONUNCIATION
+  INITIAL_ASSESSMENT
+  FREE_PRACTICE
+}
+
+enum MistakeCategory {
+  GRAMMAR
+  TENSE
+  ARTICLE
+  PREPOSITION
+  SUBJECT_VERB
+  VOCABULARY
+  SENTENCE_STRUCTURE
+  PRONUNCIATION
+  WORD_ORDER
+  FILLER
+}
+
+enum IELTSTestPart {
+  PART_1
+  PART_2
+  PART_3
+  FULL_MOCK
+}
+
+enum PlanTier {
+  FREE
+  PREMIUM
+}
+
+enum BillingInterval {
+  MONTHLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  RAZORPAY
+  NONE
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ========================= 1. USERS & AUTH =========================
+
+model User {
+  id              String       @id @default(cuid())
+  email           String       @unique
+  passwordHash    String?
+  role            UserRole     @default(USER)
+  authProvider    AuthProvider @default(EMAIL)
+  googleSub       String?      @unique
+  emailVerified   Boolean      @default(false)
+  isActive        Boolean      @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  profile             UserProfile?
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  goals               LearningGoal[]
+  assessments         LearningAssessment[]
+  learningPlans       LearningPlan[]
+  lessonProgress      LessonProgress[]
+  conversations       Conversation[]
+  speakingSessions    SpeakingSession[]
+  grammarMistakes     GrammarMistake[]
+  savedWords          SavedWord[]
+  pronunciationTries  PronunciationAttempt[]
+  ieltsAttempts       IELTSAttempt[]
+  dailyStreaks        DailyStreak[]
+  xpTransactions      XPTransaction[]
+  achievements        UserAchievement[]
+  notifications       Notification[]
+  subscription        Subscription?
+  payments            Payment[]
+  aiUsageLogs         AIUsageLog[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ========================= 2. USER PROFILES =========================
+
+model UserProfile {
+  id                    String        @id @default(cuid())
+  userId                String        @unique
+  fullName              String
+  avatarUrl             String?
+  nativeLanguage        String        @default("Hindi")
+  timezone              String        @default("Asia/Kolkata")
+  preferredAccent       EnglishAccent @default(NEUTRAL)
+  currentLevel          EnglishLevel  @default(B1)
+  dailyTargetMinutes    Int           @default(15)
+  difficulties          String[]      @default([])
+  careerGoal            String?
+  personalGoal          String?
+  reminderEnabled       Boolean       @default(true)
+  reminderTime          String        @default("20:00")
+  micPermissionGranted  Boolean       @default(false)
+  onboardingCompleted   Boolean       @default(false)
+  onboardingStep        Int           @default(1)
+  totalSpeakingMinutes  Int           @default(0)
+  totalXp               Int           @default(0)
+  currentStreak         Int           @default(0)
+  longestStreak         Int           @default(0)
+  themePreference       String        @default("light")
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ========================= 3. LEARNING GOALS =========================
+
+model LearningGoal {
+  id          String   @id @default(cuid())
+  userId      String
+  code        String // e.g., fluency, interviews, ielts, grammar, pronunciation, everyday
+  label       String
+  priority    Int      @default(1)
+  targetDate  DateTime?
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, code])
+  @@index([userId])
+}
+
+// ========================= 4. LEARNING ASSESSMENTS =========================
+
+model LearningAssessment {
+  id                  String       @id @default(cuid())
+  userId              String
+  assessmentType      String       @default("INITIAL") // INITIAL | PERIODIC
+  estimatedLevel      EnglishLevel
+  fluencyScore        Int
+  grammarScore        Int
+  vocabularyScore     Int
+  pronunciationScore  Int? // null when true phonetic provider is not connected
+  confidenceScore     Int
+  transcript          String?
+  notes               String?
+  providerUsed        String       @default("deterministic-text-analyzer")
+  phoneticAvailable   Boolean      @default(false)
+  createdAt           DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ========================= 5. LEARNING PLANS =========================
+
+model LearningPlan {
+  id             String       @id @default(cuid())
+  userId         String
+  title          String
+  summary        String
+  level          EnglishLevel
+  dailyTargetMin Int          @default(15)
+  weeklyTasks    Json // structured daily/weekly/monthly roadmap items
+  monthlyGoals   Json
+  focusAreas     String[]     @default([])
+  isActive       Boolean      @default(true)
+  generatedAt    DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+}
+
+// ========================= 6-8. COURSES, LESSONS & PROGRESS =========================
+
+model Course {
+  id              String         @id @default(cuid())
+  slug            String         @unique
+  title           String
+  description     String
+  category        LessonCategory
+  level           EnglishLevel
+  estimatedHours  Float          @default(2)
+  orderIndex      Int            @default(0)
+  status          ContentStatus  @default(PUBLISHED)
+  isPremium       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  lessons Lesson[]
+
+  @@index([category, status])
+  @@index([level])
+}
+
+model Lesson {
+  id               String           @id @default(cuid())
+  courseId         String
+  slug             String           @unique
+  title            String
+  description      String
+  grammarCategory  GrammarCategory?
+  difficulty       Difficulty       @default(INTERMEDIATE)
+  orderIndex       Int              @default(0)
+  estimatedMinutes Int              @default(10)
+  xpReward         Int              @default(25)
+  explanation      String
+  examples         Json // Array<{ correct: string; incorrect?: string; note: string }>
+  exercises        Json // Array<{ id, type, question, options?, answer, explanation }>
+  status           ContentStatus    @default(PUBLISHED)
+  isPremium        Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@index([courseId, orderIndex])
+  @@index([grammarCategory, status])
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  status      String    @default("IN_PROGRESS") // IN_PROGRESS | COMPLETED
+  score       Int       @default(0)
+  bestScore   Int       @default(0)
+  attempts    Int       @default(0)
+  answersJson Json?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+}
+
+// ========================= 9-10. CONVERSATIONS & MESSAGES =========================
+
+model Conversation {
+  id                 String           @id @default(cuid())
+  userId             String
+  title              String
+  topic              String
+  mode               ConversationMode @default(TEXT)
+  difficulty         Difficulty       @default(INTERMEDIATE)
+  roleplayScenarioId String?
+  aiProvider         String           @default("openai")
+  summary            String?
+  feedbackJson       Json?
+  messageCount       Int              @default(0)
+  durationSeconds    Int              @default(0)
+  endedAt            DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleplayScenario RoleplayScenario?     @relation(fields: [roleplayScenarioId], references: [id], onDelete: SetNull)
+  messages         ConversationMessage[]
+  speakingSessions SpeakingSession[]
+
+  @@index([userId, updatedAt])
+  @@index([mode])
+}
+
+model ConversationMessage {
+  id             String      @id @default(cuid())
+  conversationId String
+  role           MessageRole
+  content        String
+  audioUrl       String?
+  transcriptMeta Json? // inline gentle tip / timing metadata
+  tokenCount     Int         @default(0)
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// ========================= 11-13. SPEAKING, ASSESSMENTS & MISTAKES =========================
+
+model SpeakingSession {
+  id              String              @id @default(cuid())
+  userId          String
+  conversationId  String?
+  sessionType     SpeakingSessionType @default(FREE_PRACTICE)
+  topic           String
+  promptText      String?
+  transcript      String
+  audioObjectKey  String?
+  audioConsent    Boolean             @default(false)
+  sttProvider     String              @default("browser-web-speech")
+  durationSeconds Int                 @default(0)
+  wordCount       Int                 @default(0)
+  createdAt       DateTime            @default(now())
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation?     @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  assessment   SpeechAssessment?
+  mistakes     GrammarMistake[]
+
+  @@index([userId, createdAt])
+  @@index([sessionType])
+}
+
+model SpeechAssessment {
+  id                         String   @id @default(cuid())
+  speakingSessionId          String   @unique
+  grammarScore               Int
+  vocabularyScore            Int
+  pronunciationScore         Int? // Nullable: only populated when real phonetic provider runs
+  pronunciationStatus        String   @default("PROVIDER_NOT_CONFIGURED")
+  fluencyScore               Int
+  speechPaceWpm              Int
+  speechPaceScore            Int
+  sentenceStructureScore     Int
+  fillerWordCount            Int
+  fillerWordsJson            Json
+  hesitationCount            Int
+  clarityScore               Int
+  overallScore               Int
+  estimatedCefr              String
+  explanationsJson           Json
+  strengths                  String[] @default([])
+  improvements               String[] @default([])
+  providerUsed               String   @default("deterministic-analyzer")
+  createdAt                  DateTime @default(now())
+
+  speakingSession SpeakingSession @relation(fields: [speakingSessionId], references: [id], onDelete: Cascade)
+}
+
+model GrammarMistake {
+  id                    String          @id @default(cuid())
+  userId                String
+  speakingSessionId     String?
+  originalSentence      String
+  correctedSentence     String
+  explanation           String
+  category              MistakeCategory
+  alternativeExpression String?
+  pronunciationHint     String?
+  savedForRevision      Boolean         @default(true)
+  isMastered            Boolean         @default(false)
+  practiceCount         Int             @default(0)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  speakingSession SpeakingSession? @relation(fields: [speakingSessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, savedForRevision, isMastered])
+  @@index([category])
+}
+
+// ========================= 14-15. VOCABULARY & SAVED WORDS =========================
+
+model VocabularyWord {
+  id           String        @id @default(cuid())
+  word         String        @unique
+  phoneticIpa  String?
+  partOfSpeech String
+  meaning      String
+  example      String
+  synonyms     String[]      @default([])
+  antonyms     String[]      @default([])
+  difficulty   Difficulty    @default(INTERMEDIATE)
+  category     String        @default("General")
+  isDailyWord  Boolean       @default(false)
+  dailyDate    String? // YYYY-MM-DD
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  savedBy SavedWord[]
+
+  @@index([difficulty, status])
+  @@index([dailyDate])
+}
+
+model SavedWord {
+  id             String    @id @default(cuid())
+  userId         String
+  vocabularyId   String
+  masteryLevel   Int       @default(0) // 0..5 SM-2 style box
+  easeFactor     Float     @default(2.5)
+  intervalDays   Int       @default(1)
+  reviewCount    Int       @default(0)
+  nextReviewAt   DateTime  @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabulary VocabularyWord @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vocabularyId])
+  @@index([userId, nextReviewAt])
+}
+
+model PronunciationAttempt {
+  id                  String   @id @default(cuid())
+  userId              String
+  targetText          String
+  recognizedText      String?
+  attemptType         String   @default("WORD") // WORD | SENTENCE
+  accuracyScore       Int? // Text similarity only unless Azure phonetic API configured
+  phoneticAvailable   Boolean  @default(false)
+  evaluationNote      String
+  isDifficult         Boolean  @default(false)
+  createdAt           DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isDifficult])
+  @@index([userId, createdAt])
+}
+
+// ========================= 16. ROLEPLAY SCENARIOS =========================
+
+model RoleplayScenario {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  category       String // Interview, Workplace, Public Speaking, Travel, Everyday, Academic
+  description    String
+  userRole       String
+  aiRole         String
+  openingPrompt  String
+  systemGuidance String
+  keyObjectives  String[]      @default([])
+  usefulPhrases  String[]      @default([])
+  difficulty     Difficulty    @default(INTERMEDIATE)
+  estimatedMins  Int           @default(8)
+  isPremium      Boolean       @default(false)
+  status         ContentStatus @default(PUBLISHED)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  conversations Conversation[]
+
+  @@index([category, status])
+}
+
+// ========================= 17. IELTS ATTEMPTS =========================
+
+model IELTSAttempt {
+  id                  String        @id @default(cuid())
+  userId              String
+  part                IELTSTestPart
+  cueCardTitle        String
+  cueCardPrompts      String[]      @default([])
+  transcript          String
+  durationSeconds     Int           @default(0)
+  estimatedBand       Float // Explicitly labeled estimate, NOT official IELTS score
+  fluencyBand         Float
+  lexicalBand         Float
+  grammarBand         Float
+  pronunciationBand   Float? // null when true phonetic scorer is unavailable
+  feedbackSummary     String
+  grammarFeedback     String
+  fluencyFeedback     String
+  vocabularyFeedback  String
+  pronunciationNote   String
+  aiEvaluated         Boolean       @default(false)
+  createdAt           DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ========================= 18-20. GAMIFICATION =========================
+
+model DailyStreak {
+  id              String   @id @default(cuid())
+  userId          String
+  date            String // YYYY-MM-DD in user timezone
+  minutesPracticed Int     @default(0)
+  xpEarned        Int      @default(0)
+  goalMet         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model XPTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Int
+  source    String // LESSON | VOICE_CALL | ROLEPLAY | IELTS | VOCAB_REVIEW | PRONUNCIATION | CHALLENGE | ACHIEVEMENT
+  refId     String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String
+  category    String // STREAK | SPEAKING | GRAMMAR | VOCABULARY | IELTS | MILESTONE
+  icon        String
+  xpReward    Int      @default(50)
+  targetValue Int      @default(1)
+  createdAt   DateTime @default(now())
+
+  unlockedBy UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+// ========================= 21. NOTIFICATIONS =========================
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String // REMINDER | STREAK | ACHIEVEMENT | BILLING | SYSTEM
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+// ========================= 22-23. SUBSCRIPTIONS & PAYMENTS =========================
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String             @unique
+  planTier               PlanTier           @default(FREE)
+  billingInterval        BillingInterval?
+  status                 SubscriptionStatus @default(ACTIVE)
+  paymentProvider        PaymentProvider    @default(NONE)
+  externalCustomerId     String?
+  externalSubscriptionId String?            @unique
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  dailyAiMessagesUsed    Int                @default(0)
+  dailyVoiceMinutesUsed  Int                @default(0)
+  usageDate              String? // YYYY-MM-DD
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+}
+
+model Payment {
+  id                String          @id @default(cuid())
+  userId            String
+  subscriptionId    String?
+  provider          PaymentProvider
+  externalPaymentId String?         @unique
+  amountCents       Int
+  currency          String          @default("USD")
+  status            PaymentStatus   @default(PENDING)
+  planTier          PlanTier
+  billingInterval   BillingInterval
+  metadata          Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+// ========================= ADMIN MONITORING =========================
+
+model AIUsageLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  provider    String // openai | azure | browser-speech
+  operation   String // chat | stt | tts | pronunciation | ielts_eval | feedback
+  model       String?
+  tokensUsed  Int      @default(0)
+  latencyMs   Int      @default(0)
+  success     Boolean  @default(true)
+  errorCode   String?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([provider, operation])
+}
+
+model SystemErrorLog {
+  id         String   @id @default(cuid())
+  severity   String   @default("ERROR") // WARN | ERROR | CRITICAL
+  source     String
+  message    String
+  statusCode Int?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([severity])
+}

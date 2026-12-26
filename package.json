@@ -1,0 +1,22 @@
+{
+  "name": "cadence-platform",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @cadence/api run dev",
+    "dev:web": "npm --workspace @cadence/web run dev",
+    "build": "npm --workspace @cadence/api run build && npm --workspace @cadence/web run build",
+    "test": "npm --workspace @cadence/api run test && npm --workspace @cadence/web run test",
+    "typecheck": "npm --workspace @cadence/api run typecheck && npm --workspace @cadence/web run typecheck",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:generate": "npm --workspace @cadence/api run db:generate",
+    "db:migrate": "npm --workspace @cadence/api run db:migrate",
+    "db:deploy": "npm --workspace @cadence/api run db:deploy",
+    "db:seed": "npm --workspace @cadence/api run db:seed"
+  }
+}
