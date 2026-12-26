@@ -133,6 +133,11 @@ export async function apiRequest<T = any>(
   options: RequestOptions = {},
   isRetry = false,
 ): Promise<T> {
+  if (import.meta.env.VITE_STATIC_MODE === 'true') {
+    const { staticRequest } = await import('./staticAdapter');
+    return staticRequest<T>(path, options);
+  }
+
   const { method = 'GET', body, headers = {}, skipAuth = false, isFormData = false } = options;
   const tokens = getStoredTokens();
 
@@ -205,6 +210,14 @@ export const api = {
  * Helper to fetch TTS audio blob safely (or throw ApiError on 503 INTEGRATION_NOT_CONFIGURED).
  */
 export async function fetchTtsAudio(text: string, accent?: string): Promise<string> {
+  if (import.meta.env.VITE_STATIC_MODE === 'true') {
+    throw new ApiError(
+      503,
+      'INTEGRATION_NOT_CONFIGURED',
+      'Server TTS is unavailable in GitHub Pages static preview; using device speech synthesis.',
+      { provider: 'OpenAI TTS', requiredEnv: 'OPENAI_API_KEY' },
+    );
+  }
   const tokens = getStoredTokens();
   const res = await fetch(`${API_BASE}/tutor/tts`, {
     method: 'POST',

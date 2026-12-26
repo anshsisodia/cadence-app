@@ -324,11 +324,13 @@ export function AuthPage({ onSuccess }: { onSuccess?: () => void }) {
                 </div>
               )}
 
-              {/* Transparent Local Testing Credentials Reference (DEV only) */}
-              {import.meta.env.DEV && (
+              {/* Transparent Local Testing Credentials Reference (DEV or Static Preview only) */}
+              {(import.meta.env.DEV || import.meta.env.VITE_STATIC_MODE === 'true') && (
                 <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200/70 p-3 dark:bg-slateink-950 dark:border-slate-800">
                   <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Local seeded test accounts (manual sign-in only)
+                    {import.meta.env.VITE_STATIC_MODE === 'true'
+                      ? 'GitHub Pages preview mode (data saved locally in your browser)'
+                      : 'Local seeded test accounts (manual sign-in only)'}
                   </p>
                   <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                     <p>Learner: learner@cadence.local / LearnerPass123!</p>
