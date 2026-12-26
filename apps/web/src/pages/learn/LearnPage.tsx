@@ -150,7 +150,7 @@ export function LearnPage({
     try {
       const res = await api.get<any>('/learn/roadmap');
       const data = unwrap<any>(res);
-      setRoadmap(data?.plan ?? data?.roadmap ?? data);
+      setRoadmap(data?.learningPlan ?? data?.plan ?? data?.roadmap ?? data);
     } catch {
       // silent
     }
@@ -797,28 +797,74 @@ export function LearnPage({
               action={<Button onClick={handleRegenerateRoadmap} loading={regenLoading}>Generate Roadmap</Button>}
             />
           ) : (
-            <Card className="space-y-4">
+            <Card className="space-y-5">
               <div>
-                <Badge tone="brand">Level {roadmap.level ?? user?.profile?.currentLevel}</Badge>
+                <Badge tone="brand">
+                  Level {roadmap.level ?? user?.profile?.currentLevel}
+                  {roadmap.dailyTargetMin ? ` · ${roadmap.dailyTargetMin} min/day` : ''}
+                </Badge>
                 <h3 className="text-xl font-display font-bold mt-2">{roadmap.title}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{roadmap.summary}</p>
+                {Array.isArray(roadmap.focusAreas) && roadmap.focusAreas.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {roadmap.focusAreas.map((area: string) => (
+                      <Badge key={area} tone="slate">{area}</Badge>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Weekly Tasks</h4>
-                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
-                    {(Array.isArray(roadmap.weeklyTasks) ? roadmap.weeklyTasks : []).map((t: any, i: number) => (
-                      <li key={i}>{typeof t === 'string' ? t : t.title ?? t.label ?? JSON.stringify(t)}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">Monthly Goals</h4>
-                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
-                    {(Array.isArray(roadmap.monthlyGoals) ? roadmap.monthlyGoals : []).map((g: any, i: number) => (
-                      <li key={i}>{typeof g === 'string' ? g : g.title ?? g.label ?? JSON.stringify(g)}</li>
-                    ))}
-                  </ul>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                  Monthly Goals
+                </h4>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 dark:text-slate-300">
+                  {(Array.isArray(roadmap.monthlyGoals) ? roadmap.monthlyGoals : []).map((g: any, i: number) => (
+                    <li
+                      key={g.id ?? i}
+                      className="rounded-lg bg-slate-50 dark:bg-slateink-950 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-start justify-between gap-2"
+                    >
+                      <span>{typeof g === 'string' ? g : g.title ?? g.label ?? ''}</span>
+                      {g?.metric && <Badge tone="sky">{g.metric}</Badge>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">
+                  Weekly Tasks &amp; Daily Routine
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(Array.isArray(roadmap.weeklyTasks) ? roadmap.weeklyTasks : []).map((w: any, i: number) => (
+                    <div
+                      key={w.week ?? i}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-display font-bold text-slate-900 dark:text-white">
+                            {typeof w === 'string' ? w : `Week ${w.week ?? i + 1}: ${w.title ?? 'Practice Plan'}`}
+                          </p>
+                          {w?.focus && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">Focus: {w.focus}</p>
+                          )}
+                        </div>
+                      </div>
+                      {Array.isArray(w?.dailyRoutine) && (
+                        <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                          {w.dailyRoutine.map((d: any, di: number) => (
+                            <li key={di} className="flex items-start justify-between gap-2">
+                              <span>
+                                <strong className="text-slate-900 dark:text-slate-100">{d.day}:</strong> {d.task}
+                              </span>
+                              <span className="text-[11px] text-slate-400 shrink-0">{d.minutes}m</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </Card>
