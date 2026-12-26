@@ -405,7 +405,7 @@ export function TutorPage({
     <div className="space-y-5 animate-fade-up">
       {/* Header + Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+        <div className="scroll-mt-20">
           <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-white">
             AI Speaking Tutor
           </h1>

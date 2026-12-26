@@ -489,7 +489,7 @@ export function LearnPage({
       {tab === 'vocab' && (
         <div className="space-y-4">
           {dailyWord && (
-            <Card className="bg-gradient-to-br from-brand-50/80 to-white dark:from-brand-950/40 dark:to-slateink-900 border-brand-200 dark:border-brand-800">
+            <Card className="bg-gradient-to-br from-brand-50/80 to-white dark:from-brand-900/50 dark:to-slateink-900 border-brand-200 dark:border-brand-800">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Badge tone="brand">Daily Word</Badge>

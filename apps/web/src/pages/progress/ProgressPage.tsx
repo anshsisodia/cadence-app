@@ -1,5 +1,36 @@
 import { useEffect, useState } from 'react';
-import { Award, Clock, Flame, TrendingUp, Trophy, Zap } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  Bookmark,
+  CheckCircle2,
+  Clock,
+  Crown,
+  Flame,
+  Mic,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Trophy,
+  Users,
+  Zap,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+
+const ACHIEVEMENT_ICONS: Record<string, LucideIcon> = {
+  mic: Mic,
+  flame: Flame,
+  zap: Zap,
+  crown: Crown,
+  book: BookOpen,
+  award: Award,
+  bookmark: Bookmark,
+  users: Users,
+  target: Target,
+  sparkles: Sparkles,
+  'trending-up': TrendingUp,
+  'check-circle': CheckCircle2,
+};
 import { api, unwrap } from '../../api/client';
 import { formatDateShort, formatDuration } from '../../utils/speech';
 import { Badge } from '../../components/Badge';
@@ -127,7 +158,7 @@ export function ProgressPage() {
             <Zap className="h-3.5 w-3.5 text-violet-500" /> Total XP
           </p>
           <p className="text-2xl font-display font-bold mt-2">
-            {gamification?.totalXp ?? 0}
+            {gamification?.xp ?? gamification?.totalXp ?? 0}
           </p>
         </Card>
       </div>
@@ -165,7 +196,9 @@ export function ProgressPage() {
                 <div key={idx} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between gap-2 text-xs">
                   <div>
                     <p className="font-bold">{c.title ?? c.label}</p>
-                    <p className="text-slate-500">{c.progress ?? ''}</p>
+                    <p className="text-slate-500">
+                      {c.progress ?? 0} / {c.target ?? 1}
+                    </p>
                   </div>
                   <Badge tone={c.completed ? 'emerald' : 'amber'}>
                     {c.completed ? 'Done' : `+${c.xpReward ?? 20} XP`}
@@ -198,16 +231,25 @@ export function ProgressPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {achievements.map((a: any) => {
                 const unlocked = Boolean(a.unlocked ?? a.unlockedAt);
+                const IconComp = ACHIEVEMENT_ICONS[a.icon] ?? Award;
                 return (
                   <div
                     key={a.id ?? a.code}
                     className={`rounded-xl border p-3 flex items-start gap-3 ${
                       unlocked
                         ? 'border-amber-200 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20'
-                        : 'border-slate-200 opacity-65 dark:border-slate-800'
+                        : 'border-slate-200 opacity-70 dark:border-slate-800'
                     }`}
                   >
-                    <span className="text-2xl shrink-0">{a.icon ?? '🏅'}</span>
+                    <div
+                      className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
+                        unlocked
+                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                      }`}
+                    >
+                      <IconComp className="h-4 w-4" />
+                    </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 dark:text-white">{a.title}</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">{a.description}</p>
